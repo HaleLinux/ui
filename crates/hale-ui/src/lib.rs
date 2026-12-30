@@ -69,6 +69,7 @@
 #![warn(missing_docs)]
 
 mod app;
+mod desk;
 mod emit;
 mod engine;
 mod env;
@@ -105,6 +106,7 @@ pub mod kms;
 pub mod wayland;
 
 pub use app::{App, Cx, Request};
+pub use desk::{DESK_SHAPE, Desk, desktop};
 pub use engine::{Engine, Options};
 pub use env::{Env, Id};
 pub use geom::{Damage, Px, Rect};

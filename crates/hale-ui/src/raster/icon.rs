@@ -17,6 +17,11 @@ macro_rules! icons {
             /// The signs for places, applications and windows on the desktop.
             pub const MORE: &'static [Icon] = &[$(Icon::$more,)*];
 
+            /// Its lines, on a square of 24.
+            pub(crate) fn lines(self) -> &'static str {
+                self.paths().0
+            }
+
             fn paths(self) -> (&'static str, &'static str) {
                 match self {
                     $(Icon::$name => ($lines, concat!($($solid)?)),)*

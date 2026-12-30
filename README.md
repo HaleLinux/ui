@@ -107,7 +107,8 @@ A program that never reads what a person chose, such as the installer, can still
     fn start(&mut self, cx: &mut Cx<Msg>) { cx.wear(Design::of(Style::Tan)) }
 
 This works on every back end and at any moment. `Design::palette` and `Design::sky` give the colours of one that is only
-shown. `crates/hale-ui/looks` holds their finished values, copies of `looks` in `design`: `make looks` takes over new ones,
+shown, and `desktop` draws a small picture of one: of `Desk::of(style)`, or of the text of a `look.json` with
+`Desk::read`. `crates/hale-ui/looks` holds their finished values, copies of `looks` in `design`: `make looks` takes over new ones,
 and `make check` fails while a `design` beside this repository has others. The pictures in `crates/hale-ui/tests/styles`
 show every desktop at night and by day.
 

@@ -169,7 +169,7 @@ fn family(v: &Value) -> Option<String> {
 }
 
 /// `#RRGGBB` or `#RRGGBBAA`.
-fn color(v: &Value) -> Option<Color> {
+pub(crate) fn color(v: &Value) -> Option<Color> {
     let hex = v.as_str()?.strip_prefix('#')?;
     if !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;

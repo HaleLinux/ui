@@ -1,6 +1,6 @@
 //! The parts of a window on every desktop of Hale: pictures to compare with, and that everything can be reached.
 
-use hale_ui::{Corner, Design, Hue, REACH, ROUNDED, prelude::*, tile};
+use hale_ui::{Corner, Design, Desk, Hue, REACH, ROUNDED, desktop, prelude::*, tile};
 use std::path::Path;
 
 struct Window {
@@ -142,4 +142,30 @@ fn an_approval_has_no_style() {
     let stage = Stage::new(Ground, 40, 40, 1.0, Options { mood: Mood::Approval, ..Options::default() });
     let c = Mood::Approval.palette().panel;
     assert_eq!(stage.pixels()[0], u32::from_be_bytes([255, c.r, c.g, c.b]));
+}
+
+/// All desktops small and large, at night and by day.
+struct Desks;
+
+impl App for Desks {
+    type Msg = ();
+
+    fn view(&self, _: &Env) -> Node<()> {
+        let line = |mood, width: f32| {
+            row(Style::ALL.map(|s| stack([desktop(&Desk::of(s), mood, width)]).radius(10.0).clip())).gap(12.0)
+        };
+        let all = [line(Mood::Night, 480.0), line(Mood::Day, 480.0), line(Mood::Night, 160.0), line(Mood::Day, 220.0)];
+        column(all).gap(12.0).pad(12.0).fill().back(Ink::Panel)
+    }
+
+    fn update(&mut self, (): (), _: &mut Cx<()>) {}
+}
+
+#[test]
+fn small_pictures_show_the_desktops() {
+    let stage = Stage::new(Desks, 1980, 880, 1.0, Options { still: true, ..Options::default() });
+    if let Some(out) = std::env::var_os("HALE_UI_OUT") {
+        stage.save(Path::new(&out).join("desks.png")).unwrap();
+    }
+    stage.compare(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/styles/desks.png")).unwrap();
 }
