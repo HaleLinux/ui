@@ -1,8 +1,10 @@
 use crate::{
     lang::Words,
+    look::Corner,
     make::{row, space},
-    node::{FILL, Node},
-    parts::text,
+    node::{Align, FILL, Node},
+    parts::{icon, text},
+    raster::Icon,
     tokens::{Ink, LINE_FOCUS},
 };
 
@@ -40,7 +42,23 @@ pub fn note<M: Clone + 'static>(tone: Tone, title: impl Into<Words>, detail: imp
     if !detail.is_empty() {
         words = words.span(" ", None, None).span(detail, Some(crate::Face::Text), Some(Ink::Text2));
     }
-    let bar = space().width(LINE_FOCUS).height(FILL).back(tone.ink());
-    crate::stack([bar, row([Node::from(words).width(FILL)]).width(FILL).pad_each(LINE_FOCUS + 14.0, 2.0, 0.0, 2.0)])
-        .width(FILL)
+    crate::part(move |look| {
+        let words = Node::from(words).width(FILL);
+        if !look.env.style.has_surfaces() {
+            let bar = space().width(LINE_FOCUS).height(FILL).back(tone.ink());
+            return crate::stack([bar, row([words]).width(FILL).pad_each(LINE_FOCUS + 14.0, 2.0, 0.0, 2.0)])
+                .width(FILL);
+        }
+        let sign = match tone {
+            Tone::Plain => Icon::Hale,
+            Tone::Good => Icon::Check,
+            Tone::Care => Icon::Bell,
+            Tone::Bad => Icon::Close,
+        };
+        let ground = tone.ink().of(look.env.palette()).fade(0.13);
+        let sign = icon(sign, 22.0, 1.8, tone.ink()).align(Align::Start);
+        let all = row([sign, words]).gap(12.0).width(FILL).pad_xy(16.0, 13.0);
+        all.back(Ink::Raw(ground)).radius(look.env.corner(Corner::Card).min(18.0))
+    })
+    .width(FILL)
 }

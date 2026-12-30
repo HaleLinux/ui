@@ -20,6 +20,7 @@ impl Style {
             && self.opacity == d.opacity
             && self.shift == d.shift
             && !self.clip
+            && !self.alone
     }
 
     /// Lets a component fill the box that was asked for, or the box take the size it wants.

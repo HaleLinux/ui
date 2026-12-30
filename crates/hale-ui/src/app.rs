@@ -4,6 +4,7 @@ use crate::{
     env::{Env, Id},
     input::Key,
     lang::{Lang, Tongue},
+    look::Design,
     mail::Sender,
     node::Node,
     tokens::Mood,
@@ -48,6 +49,7 @@ pub(crate) enum Command<M> {
     Lang(Lang),
     Tongue(Option<Arc<Tongue>>),
     Mood(Mood),
+    Wear(Box<Design>),
     Still(bool),
     Top(Id),
     Back(Request),
@@ -135,6 +137,12 @@ impl<M> Cx<M> {
     /// Changes the colours.
     pub fn set_mood(&mut self, mood: Mood) {
         self.commands.push(Command::Mood(mood));
+    }
+
+    /// Gives every page one of Hale's own designs, for a program that does not follow what a person chose:
+    /// `cx.wear(Design::of(Style::Tan))`. With that of [`Style::Line`](crate::Style::Line) it is as without.
+    pub fn wear(&mut self, design: Design) {
+        self.commands.push(Command::Wear(Box::new(design)));
     }
 
     /// Switches motion off (`true`) or on.

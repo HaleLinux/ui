@@ -1,6 +1,7 @@
 use crate::{
     env::{Env, Id},
     lang::{Words, t},
+    look::{Corner, Style},
     make::{column, row, space, stack},
     node::{Align, EditSpec, FILL, InputFn, Justify, Kind, Node, Value},
     parts::{link, press::icon, text},
@@ -188,13 +189,40 @@ impl<M: Clone + 'static> From<Field<M>> for Node<M> {
             if hidden && focused {
                 head.extend(caps_lock(env));
             }
-            let bar = space().width(FILL).height(weight).back(ink).at(Align::Start, Align::End);
+            let line = row(line).gap(16.0).width(FILL);
+            let place = if env.style.has_surfaces() {
+                boxed(env, line, f.size, wrong, focused)
+            } else {
+                let bar = space().width(FILL).height(weight).back(ink).at(Align::Start, Align::End);
+                stack([line.pad_each(0.0, 6.0, 0.0, 9.0 + LINE_FOCUS), bar]).width(FILL)
+            };
             column([
-                row(head).justify(Justify::Between).width(FILL),
-                stack([row(line).gap(16.0).width(FILL).pad_each(0.0, 6.0, 0.0, 9.0 + LINE_FOCUS), bar]).width(FILL),
+                row(head).justify(Justify::Between).width(FILL).pad_each(
+                    0.0,
+                    0.0,
+                    0.0,
+                    if env.style.has_surfaces() { 7.0 } else { 0.0 },
+                ),
+                place,
                 below.width(FILL).min_height(21.0).pad_each(0.0, 6.0, 0.0, 0.0),
             ])
             .width(FILL)
         })
     }
+}
+
+/// The line to write on as a box, in the shape of the style.
+fn boxed<M>(env: &Env, line: Node<M>, size: f32, wrong: bool, focused: bool) -> Node<M> {
+    let high = env.style.shape().high + if size > 18.0 { 14.0 } else { 6.0 };
+    let radius = env.corner(Corner::Field).min(high / 2.0);
+    let edge = if wrong { Ink::Red } else { Ink::Accent };
+    let line = line.height(high).pad_xy(16.0, 0.0);
+    if env.style == Style::Pano {
+        // A field with a heavy lower edge while one writes in it.
+        let ink = if wrong || focused { edge } else { Ink::Border };
+        let under = space().width(FILL).height(if focused { 2.0 } else { 1.0 }).back(ink).at(Align::Start, Align::End);
+        return stack([line.back(env.tint()), under]).width(FILL).radius(radius).clip();
+    }
+    let clear = Ink::Raw(crate::Color::CLEAR);
+    line.back(env.tint()).radius(radius).edge(if wrong || focused { edge } else { clear }, [2.0; 4])
 }

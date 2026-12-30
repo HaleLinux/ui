@@ -9,9 +9,11 @@
 
 mod contrast;
 mod faces;
+mod style;
 mod watch;
 
-pub(crate) use faces::find;
+pub(crate) use faces::{find, own};
+pub use style::{Corner, Style};
 pub(crate) use watch::Watch;
 
 use crate::{
@@ -25,28 +27,34 @@ use serde_json::Value;
 
 /// What a design may say.
 const SCALE: (f32, f32) = (0.8, 2.0);
-const ROUND: (f32, f32) = (0.0, 20.0);
+const ROUND: (f32, f32) = (0.0, 28.0);
 const SLOWEST: f32 = 1000.0;
 
-/// Everything of a design that windows drawn by this toolkit follow.
+/// Everything of a design that windows drawn by this toolkit follow. A program can only have one of those that
+/// come with Hale, see [`Design::of`]; the one of a person reaches windows by itself.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Design {
-    pub night: Palette,
-    pub day: Palette,
+pub struct Design {
+    pub(crate) style: Style,
+    pub(crate) night: Palette,
+    pub(crate) day: Palette,
+    /// The sky of the night and of the day, from top to bottom.
+    pub(crate) skies: [[Color; 3]; 2],
     /// The families for headings, text and code. `None` is the one of Hale.
-    pub families: [Option<String>; 3],
+    pub(crate) families: [Option<String>; 3],
     /// What the page is enlarged by.
-    pub scale: f32,
-    pub radius: f32,
+    pub(crate) scale: f32,
+    pub(crate) radius: f32,
     /// How long a quick, a normal and a slow change take.
-    pub motion: [f32; 3],
+    pub(crate) motion: [f32; 3],
 }
 
 impl Default for Design {
     fn default() -> Self {
         Self {
+            style: Style::Line,
             night: NIGHT,
             day: DAY,
+            skies: [[NIGHT.sky; 3], [DAY.sky; 3]],
             families: [None, None, None],
             scale: 1.0,
             radius: RADIUS,
@@ -57,7 +65,7 @@ impl Default for Design {
 
 impl Design {
     /// Reads the text of a `look.json`. `None` when it is none at all.
-    pub fn read(text: &str) -> Option<Self> {
+    pub(crate) fn read(text: &str) -> Option<Self> {
         let all: Value = serde_json::from_str(text).ok().filter(Value::is_object)?;
         let usual = Self::default();
         let number = |v: &Value, (least, most): (f32, f32), usual: f32| {
@@ -65,24 +73,35 @@ impl Design {
         };
         let time = |name: &str, usual: f32| number(&all["motion"][name], (0.0, SLOWEST), usual);
         let [quick, normal, slow] = usual.motion;
+        let style = Style::from_name(all["style"].as_str().unwrap_or_default());
+        let night = palette(&all["moods"]["night"], usual.night);
+        let day = palette(&all["moods"]["day"], usual.day);
+        let sky = |mood: &str, usual: Color| {
+            let all = &all["sky"][mood];
+            let own = ["top", "middle", "bottom"].map(|name| color(&all[name]).map(|c| Color { a: 255, ..c }));
+            // All three or none, as the file promises.
+            if let [Some(a), Some(b), Some(c)] = own { [a, b, c] } else { [usual; 3] }
+        };
         Some(Self {
-            night: palette(&all["moods"]["night"], usual.night),
-            day: palette(&all["moods"]["day"], usual.day),
+            style,
+            skies: [sky("night", night.sky), sky("day", day.sky)],
+            night,
+            day,
             families: [("heading", "Schibsted Grotesk"), ("text", "Inter"), ("mono", "JetBrains Mono")]
                 .map(|(name, own)| family(&all["fonts"][name]).filter(|f| !f.eq_ignore_ascii_case(own))),
             scale: number(&all["scale"], SCALE, usual.scale),
-            radius: number(&all["radius"], ROUND, usual.radius),
+            radius: number(&all["radius"], ROUND, style.shape().window),
             motion: [time("quick", quick), time("normal", normal), time("slow", slow)],
         })
     }
 
     /// Nothing shall move.
-    pub fn still(&self) -> bool {
+    pub(crate) fn still(&self) -> bool {
         self.motion.iter().all(|ms| *ms <= 0.0)
     }
 
     /// How long a change takes that takes `ms` in Hale's own design.
-    pub fn time(&self, ms: f32) -> f32 {
+    pub(crate) fn time(&self, ms: f32) -> f32 {
         let [quick, normal, slow] = self.motion;
         if ms <= MOTION_QUICK {
             ms * quick / MOTION_QUICK
@@ -95,7 +114,10 @@ impl Design {
 
     /// The radius of the corners of something whose shorter side is `side`. Only the radius of the
     /// tokens and that of buttons change, and a small box never becomes a circle: that would be the sign for one of several.
-    pub fn round(&self, radius: f32, side: f32) -> f32 {
+    pub(crate) fn round(&self, radius: f32, side: f32) -> f32 {
+        if radius == ROUNDED && self.style.has_surfaces() {
+            return self.corner(Corner::Row).min(side / 2.0);
+        }
         let own = if radius == RADIUS {
             self.radius
         } else if radius == ROUNDED {
@@ -108,7 +130,7 @@ impl Design {
 
     /// How much a page of `room` is enlarged. Not so much that less than `smallest` of it can be seen: the
     /// pages are made for that size, and a button nobody can reach would be worse than small letters.
-    pub fn zoom(&self, room: (f32, f32), smallest: (f32, f32)) -> f32 {
+    pub(crate) fn zoom(&self, room: (f32, f32), smallest: (f32, f32)) -> f32 {
         let most = (room.0 / smallest.0.max(1.0)).min(room.1 / smallest.1.max(1.0));
         self.scale.min(most.max(1.0))
     }
@@ -119,6 +141,12 @@ impl<A: App> Engine<A> {
     pub(crate) fn follow(&mut self, design: Option<Design>) {
         self.env.follow(design);
         self.redraw();
+    }
+
+    /// Gives the pages a design, with the fonts of it that are part of the program.
+    pub(crate) fn wear(&mut self, design: Design) {
+        self.set_faces(&own(&design.families).0);
+        self.follow((design != Design::default()).then_some(design));
     }
 
     /// Sets the text in other fonts.

@@ -31,7 +31,7 @@ pub(crate) enum Body<M> {
     Text(Rc<Shaped>),
     Ring { state: RingState, stroke: f32, ink: Ink },
     Icon { icon: Icon, stroke: f32, ink: Ink },
-    Gradient(Vec<(f32, Color)>),
+    Gradient(Vec<(f32, Color)>, bool),
     Picture(Rc<Picture>),
     Pressed { on: Option<M>, main: bool, hold: f32, inner: Box<Laid<M>> },
     Edit { spec: EditSpec<M>, text: Rc<Shaped>, hint: bool },
@@ -156,7 +156,7 @@ impl Layouter<'_> {
             }
             Kind::Ring { state, size, stroke, ink } => (size, size, None, Body::Ring { state, stroke, ink }),
             Kind::Icon { icon, size, stroke, ink } => (size, size, None, Body::Icon { icon, stroke, ink }),
-            Kind::Gradient(stops) => (0.0, 0.0, None, Body::Gradient(stops)),
+            Kind::Gradient(stops, down) => (0.0, 0.0, None, Body::Gradient(stops, down)),
             Kind::Picture(p) => {
                 let (w, h) = (p.width() as f32 / self.env.scale, p.height() as f32 / self.env.scale);
                 (w, h, None, Body::Picture(p))

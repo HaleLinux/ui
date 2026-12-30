@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "id": "",
+  "name": "",
+  "look": "",
+  "moods": {
+    "day": {
+      "accent": "#B63F22",
+      "accentText": "#B63F22",
+      "action": "#B63F22",
+      "base": "#EEF5F6",
+      "border": "#10272E42",
+      "bronze": "#B63F22",
+      "green": "#1F6B48",
+      "hairline": "#10272E29",
+      "hover": "#DEE7E8",
+      "onAccent": "#FFFFFF",
+      "onAction": "#EEF5F6",
+      "orange": "#8A4B0E",
+      "panel": "#F8FBFB",
+      "raised": "#FFFFFF",
+      "red": "#B3261E",
+      "ring": "#B63F22",
+      "selection": "#B63F2242",
+      "shadow": "#2A272338",
+      "sheet": "#FFFFFF",
+      "sky": "#EEF5F6",
+      "text": "#10272E",
+      "text2": "#2F444A",
+      "text3": "#55676C"
+    },
+    "night": {
+      "accent": "#FFB68A",
+      "accentText": "#FFB68A",
+      "action": "#FFB68A",
+      "base": "#0B1F26",
+      "border": "#F2F8F957",
+      "bronze": "#FFB68A",
+      "green": "#8FE0B0",
+      "hairline": "#F2F8F91A",
+      "hover": "#29424A",
+      "onAccent": "#1B1712",
+      "onAction": "#0B1F26",
+      "orange": "#FFD08A",
+      "panel": "#142E37",
+      "raised": "#1D363F",
+      "red": "#FF9A92",
+      "ring": "#FFC48C",
+      "selection": "#FFB68A42",
+      "shadow": "#00000070",
+      "sheet": "#0F2A33",
+      "sky": "#0B1F26",
+      "text": "#F2F8F9",
+      "text2": "#D2DADB",
+      "text3": "#AAB5B8"
+    }
+  },
+  "sky": {
+    "day": {
+      "bottom": "#FBF3E9",
+      "light": "#F9FCFB",
+      "middle": "#E6F1F0",
+      "top": "#CFEAF0",
+      "warm": "#D3AA9E"
+    },
+    "night": {
+      "bottom": "#0E5563",
+      "coolGlow": "#C29678",
+      "crest": "#FFC28C",
+      "haze": "#3C5255",
+      "middle": "#0B3440",
+      "top": "#04161D",
+      "warmEdge": "#FFBA8B"
+    }
+  },
+  "fonts": {
+    "heading": "Inter",
+    "mono": "JetBrains Mono",
+    "text": "Inter"
+  },
+  "scale": 1,
+  "radius": 24,
+  "motion": {
+    "normal": 220,
+    "quick": 120,
+    "slow": 420
+  },
+  "strip": {
+    "clock": "",
+    "date": true,
+    "floating": false,
+    "ground": true,
+    "height": 40,
+    "marks": "color",
+    "opacity": 0.5,
+    "position": "top",
+    "width": "full"
+  },
+  "wallpaper": {
+    "halo": false,
+    "kind": "picture"
+  },
+  "keys": {
+    "calendar": "Meta+C",
+    "close": "Alt+F4",
+    "field": "Meta",
+    "panel": "Meta+M",
+    "stream": "Meta+A",
+    "terminal": "Meta+Return"
+  },
+  "style": "ada",
+  "windows": {
+    "buttons": "left",
+    "frame": "ada",
+    "radius": 24
+  }
+}

@@ -81,7 +81,8 @@ changes (inotify), nobody asks for it again and again.
 * The colours of night and day, the radius of corners and the times of motion are taken over; all times 0 means
   that nothing moves. `scale` enlarges the whole page, as far as the smallest size of the window still fits.
 * The families in `fonts` stand in for the fonts of Hale, once `fc-list` of fontconfig has found them. What a
-  font lacks comes from the one it replaces.
+  font lacks comes from the one it replaces. Those of Hale's own desktops are part of the program.
+* `style` names the desktop, and `Env::style` tells it to the page. The components take on its shapes, see below.
 * A file that is missing or broken means Hale's own design, and a single value that makes no sense the one of
   the tokens. Numbers are brought into their limits. Colours are moved until words have a contrast of 4.5.
 * `Env::palette` has the colours in use. `Mood::palette` and `tokens` always are Hale's own.
@@ -91,6 +92,24 @@ changes (inotify), nobody asks for it again and again.
 The approval screen, the login screen, the installer and the password window never read the file, and the
 colours of an approval never change: programs of the person can write that file, and what asks for a decision
 or a password must not look the way they want.
+
+## The desktops of Hale
+
+A page stands on one of four desktops (contract, section 8): `Style::Line`, `Tan`, `Ada` or `Pano`. Buttons, fields,
+switches, messages, rows, cards and progress draw themselves in its shapes, so a page is written once. `board` with a
+`rail` is a whole window with its places at the left, `card` and `group` hold together what belongs together,
+`segmented` is a choice between a few things side by side, `question` lies over a page until it is answered, `sign` and
+`tile` show the signs of `Icon::MORE` in the colours of a `Hue`. What a page draws itself takes its measures from
+`Env::corner`, `Env::tint` and `Env::faint`.
+
+A program that never reads what a person chose, such as the installer, can still wear one of them:
+
+    fn start(&mut self, cx: &mut Cx<Msg>) { cx.wear(Design::of(Style::Tan)) }
+
+This works on every back end and at any moment. `Design::palette` and `Design::sky` give the colours of one that is only
+shown. `crates/hale-ui/looks` holds their finished values, copies of `looks` in `design`: `make looks` takes over new ones,
+and `make check` fails while a `design` beside this repository has others. The pictures in `crates/hale-ui/tests/styles`
+show every desktop at night and by day.
 
 ## The password window
 
@@ -117,7 +136,7 @@ The feature `portrait` reads pictures that come from people.
 
 Colours, sizes and times are generated from `crates/hale-ui/tokens.json`, a copy of the file in `brand`;
 `make tokens` takes over a new version, and `make check` fails while a `brand` beside this repository has another
-one. The embedded fonts are subsets of Inter, Schibsted Grotesk and JetBrains Mono (SIL Open Font License, see
+one. The embedded fonts are subsets of Inter, Schibsted Grotesk, Figtree and JetBrains Mono (SIL Open Font License, see
 `crates/hale-ui/fonts`), made by `scripts/fonts.sh`.
 
 ## Licence

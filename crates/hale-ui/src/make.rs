@@ -96,7 +96,12 @@ pub fn picture<M>(picture: &Rc<Picture>) -> Node<M> {
 
 /// A strip whose colour changes from left (0) to right (1), for a line that fades out. Give it a size.
 pub fn fade<M>(stops: Vec<(f32, Color)>) -> Node<M> {
-    Node::new(Kind::Gradient(stops))
+    Node::new(Kind::Gradient(stops, false))
+}
+
+/// The same from top (0) to bottom (1), for a sky or a coloured ground.
+pub fn fade_down<M>(stops: Vec<(f32, Color)>) -> Node<M> {
+    Node::new(Kind::Gradient(stops, true))
 }
 
 /// A part of the page that scrolls when it is higher than its place.

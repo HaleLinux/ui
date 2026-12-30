@@ -314,6 +314,10 @@ impl<A: App> Engine<A> {
                 Command::Focus(id) => self.env.focus = id,
                 Command::Lang(lang) => self.env.lang = lang,
                 Command::Tongue(tongue) => self.env.tongue = tongue,
+                Command::Wear(design) => {
+                    self.env.worn = true;
+                    self.wear(*design);
+                }
                 Command::Mood(mood) => self.env.set_mood(mood),
                 Command::Still(still) => self.env.set_still(still),
                 Command::Top(id) => {

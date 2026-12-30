@@ -1,6 +1,7 @@
 use crate::{
     env::Id,
     lang::{Words, t},
+    look::{Corner, Style},
     make::{column, row, space, stack},
     node::{Align, FILL, Node},
     parts::{REACH, ROUNDED, ring, text},
@@ -61,21 +62,28 @@ impl<M: Clone + 'static> From<Toggle<M>> for Node<M> {
             };
             let weight = LINE_REST + (LINE_FOCUS - LINE_REST) * at;
             let knob = ring(RingState::Idle).size(18.0).stroke(LINE_REST + 1.5 * at).ink(ink);
-            let mark = stack([
-                space()
-                    .width(FILL)
-                    .height(weight)
-                    .back(if on { Ink::Accent } else { Ink::Border })
-                    .at(Align::Start, Align::End),
-                Node::from(knob).shift(at * 26.0, -weight + 1.0).at(Align::Start, Align::End),
-            ])
-            .width(44.0)
-            .height(24.0);
+            let mark = if look.env.style.has_surfaces() {
+                switch(look.env, at, on, off)
+            } else {
+                stack([
+                    space()
+                        .width(FILL)
+                        .height(weight)
+                        .back(if on { Ink::Accent } else { Ink::Border })
+                        .at(Align::Start, Align::End),
+                    Node::from(knob).shift(at * 26.0, -weight + 1.0).at(Align::Start, Align::End),
+                ])
+                .width(44.0)
+                .height(24.0)
+            };
             let word = if on { t("Açık", "On") } else { t("Kapalı", "Off") };
             let word = text(word).size(15.0).medium().ink(if on { Ink::Text } else { Ink::Text3 });
             let mut words = vec![text(label).size(16.0).medium().ink(if off { Ink::Text3 } else { Ink::Text }).into()];
             if !detail.is_empty() {
                 words.push(text(detail).size(14.0).ink(Ink::Text2).into());
+            }
+            if look.env.style.has_surfaces() {
+                return ground(look, row([column(words).gap(2.0).width(FILL), word.into(), mark]).gap(14.0), flush);
             }
             let back = if look.focused {
                 Ink::Selection
@@ -93,4 +101,27 @@ impl<M: Clone + 'static> From<Toggle<M>> for Node<M> {
         })
         .width(FILL)
     }
+}
+
+/// A switch with a knob, in the shape of the style.
+fn switch<M>(env: &crate::Env, at: f32, on: bool, off: bool) -> Node<M> {
+    let (wide, high) = if env.style == Style::Pano { (42.0, 22.0) } else { (46.0, 26.0) };
+    let palette = env.palette();
+    let track = if on { palette.action } else { palette.text.fade(0.18) };
+    let knob = if on { palette.on_action } else { palette.text2 };
+    let (track, knob) = if off { (track.fade(0.5), knob.fade(0.6)) } else { (track, knob) };
+    let size = high - if on { 6.0 } else { 10.0 };
+    let edge = (high - size) / 2.0;
+    let dot = space().width(size).height(size).radius(size / 2.0).back(Ink::Raw(knob));
+    let dot = dot.at(Align::Start, Align::Center).shift(edge + at * (wide - size - 2.0 * edge), 0.0);
+    stack([dot]).width(wide).height(high).radius(high / 2.0).back(Ink::Raw(track))
+}
+
+fn ground<M>(look: &crate::Look<'_>, row: Node<M>, flush: bool) -> Node<M> {
+    let clear = Ink::Raw(crate::Color::CLEAR);
+    row.width(FILL)
+        .pad_xy(if flush { REACH } else { 16.0 }, 12.0)
+        .back(if look.hovered { look.env.faint() } else { clear })
+        .edge(if look.focused { Ink::Accent } else { clear }, [2.0; 4])
+        .radius(look.env.corner(Corner::Row))
 }

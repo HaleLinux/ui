@@ -46,7 +46,9 @@ impl<M: Clone + 'static> From<Sheet<M>> for Node<M> {
             let up = look.env.ease(id.child(7), 0.0, 1.0, MOTION_NORMAL);
             let line = LINE_HAIRLINE;
             let body = column(children).gap(gap).width(FILL).pad_xy(pad.0, pad.1).back(Ink::Sheet);
-            let body = if floats {
+            let body = if look.env.style.has_surfaces() {
+                body.radius(RADIUS).edge(Ink::Hairline, [line; 4]).shadow(if floats { 40.0 } else { 24.0 })
+            } else if floats {
                 body.radius(RADIUS).edge(Ink::Hairline, [line; 4]).shadow(40.0)
             } else {
                 body.round_top(RADIUS).edge(Ink::Hairline, [line, line, line, 0.0])

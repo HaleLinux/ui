@@ -87,6 +87,7 @@ pub(crate) struct Style {
     pub opacity: f32,
     pub shift: (f32, f32),
     pub clip: bool,
+    pub alone: bool,
 }
 
 impl Default for Style {
@@ -109,6 +110,7 @@ impl Default for Style {
             opacity: 1.0,
             shift: (0.0, 0.0),
             clip: false,
+            alone: false,
         }
     }
 }
@@ -185,16 +187,43 @@ pub(crate) struct ListSpec<M> {
 
 pub(crate) enum Kind<M> {
     Empty,
-    Line { children: Vec<Node<M>>, gap: f32, align: Align, justify: Justify, down: bool },
+    Line {
+        children: Vec<Node<M>>,
+        gap: f32,
+        align: Align,
+        justify: Justify,
+        down: bool,
+    },
     Stack(Vec<Node<M>>),
     Text(TextSpec),
-    Ring { state: RingState, size: f32, stroke: f32, ink: Ink },
-    Icon { icon: Icon, size: f32, stroke: f32, ink: Ink },
-    Gradient(Vec<(f32, Color)>),
+    Ring {
+        state: RingState,
+        size: f32,
+        stroke: f32,
+        ink: Ink,
+    },
+    Icon {
+        icon: Icon,
+        size: f32,
+        stroke: f32,
+        ink: Ink,
+    },
+    /// `true`: from top to bottom.
+    Gradient(Vec<(f32, Color)>, bool),
     Picture(Rc<Picture>),
     Part(Build<M>),
-    Press { on: Option<M>, main: bool, hold: f32, body: Build<M> },
-    Pressed { on: Option<M>, main: bool, hold: f32, inner: Box<Node<M>> },
+    Press {
+        on: Option<M>,
+        main: bool,
+        hold: f32,
+        body: Build<M>,
+    },
+    Pressed {
+        on: Option<M>,
+        main: bool,
+        hold: f32,
+        inner: Box<Node<M>>,
+    },
     Edit(EditSpec<M>),
     Scroll(Box<Node<M>>),
     List(ListSpec<M>),
@@ -345,6 +374,13 @@ impl<M> Node<M> {
         self
     }
 
+    /// Nothing drawn before it can be reached any more, neither by the pointer nor with the keyboard: for a
+    /// question that lies over a page and has to be answered first.
+    pub fn alone(mut self) -> Self {
+        self.style.alone = true;
+        self
+    }
+
     /// Turns the messages of a part into those of the whole.
     pub fn map<N: 'static>(self, f: impl Fn(M) -> N + Clone + 'static) -> Node<N>
     where
@@ -363,7 +399,7 @@ impl<M> Node<M> {
             Kind::Text(t) => Kind::Text(t),
             Kind::Ring { state, size, stroke, ink } => Kind::Ring { state, size, stroke, ink },
             Kind::Icon { icon, size, stroke, ink } => Kind::Icon { icon, size, stroke, ink },
-            Kind::Gradient(g) => Kind::Gradient(g),
+            Kind::Gradient(g, down) => Kind::Gradient(g, down),
             Kind::Picture(p) => Kind::Picture(p),
             Kind::Part(build) => Kind::Part(Box::new(move |l| each(build(l)))),
             Kind::Press { on, main, hold, body } => {

@@ -55,6 +55,28 @@ fn a_design_is_taken_as_it_is() {
 }
 
 #[test]
+fn the_desktops_of_hale_are_whole() {
+    for style in Style::ALL {
+        let d = Design::of(style);
+        assert_eq!((d.style, Style::from_name(style.name())), (style, style));
+        assert_eq!(d.radius, style.shape().window, "{style:?} as Hale brings it");
+        assert_readable(&d.night, style.name());
+        assert_readable(&d.day, style.name());
+        assert_eq!(own(&d.families).1, [None, None, None], "{style:?} has its fonts in the program");
+    }
+    assert_eq!(Design::of(Style::Line), Design::default());
+    let tan = Design::of(Style::Tan);
+    assert_eq!(tan.skies[0][2], Color::rgba(0xA8, 0x48, 0x5A, 255));
+    assert_eq!([Corner::Button, Corner::Card].map(|c| tan.corner(c)), [14.0, 18.0]);
+    // Whoever wants straight edges has them everywhere.
+    let straight = read(r#"{"style":"tan","radius":0}"#);
+    assert_eq!([Corner::Button, Corner::Row, Corner::Card].map(|c| straight.corner(c)), [0.0; 3]);
+    assert_eq!(read(r#"{"style":"aqua"}"#), Design::default(), "an unknown one is the line");
+    let half = read(r##"{"sky":{"night":{"top":"#000000","middle":"#111111"}}}"##);
+    assert_eq!(half.skies, Design::default().skies, "all three colours or none");
+}
+
+#[test]
 fn what_is_broken_is_hales_own() {
     for text in ["", "{", "[]", "null", "7", "\"look\"", "{\"a\":1}}"] {
         assert!(Design::read(text).is_none(), "{text}");
@@ -73,7 +95,7 @@ fn numbers_are_brought_into_their_limits() {
     let d = read(r#"{"scale":40,"radius":-3,"motion":{"quick":-1,"normal":1e300,"slow":90000}}"#);
     assert_eq!((d.scale, d.radius, d.motion), (2.0, 0.0, [0.0, 1000.0, 1000.0]));
     let d = read(r#"{"scale":0.1,"radius":1e9}"#);
-    assert_eq!((d.scale, d.radius), (0.8, 20.0));
+    assert_eq!((d.scale, d.radius), (0.8, 28.0));
 }
 
 #[test]

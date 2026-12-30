@@ -115,6 +115,9 @@ impl<'a, M: Clone + 'static> Emitter<'a, M> {
         if style.opacity <= 0.0 {
             return;
         }
+        if style.alone {
+            self.regions.clear();
+        }
         let rect = Rect::new(x + style.shift.0, y + style.shift.1, laid.w, laid.h);
         let area = rect.px(scale);
         let radius = self.env.round(style.radius, laid.w.min(laid.h)) * scale;
@@ -175,7 +178,7 @@ impl<'a, M: Clone + 'static> Emitter<'a, M> {
                 let area = Px::new(px, py, px + mask.w, py + mask.h);
                 self.push(area, clip, Shape::Icon { mask, color: ink.of(palette) });
             }
-            Body::Gradient(stops) => self.push(content.px(scale), clip, Shape::Gradient { stops }),
+            Body::Gradient(stops, down) => self.push(content.px(scale), clip, Shape::Gradient { stops, down }),
             Body::Picture(picture) => self.push(content.px(scale), clip, Shape::Picture { picture }),
             Body::Pressed { on, main, hold, inner } => {
                 self.region(id, rect, clip, autofocus, What::Press { on, main, hold });

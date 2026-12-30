@@ -4,7 +4,7 @@ use crate::{
     node::{Align, FILL, Kind, Node},
     parts::{ring, ring::weight, state_word, text},
     raster::RingState,
-    tokens::{Ink, LINE_REST, RING_SMALL_SIZE},
+    tokens::{Ink, LINE_REST, RADIUS, RING_SMALL_SIZE},
 };
 
 /// The line that carries what is active, with the ring resting on it.
@@ -54,12 +54,18 @@ impl<M: Clone + 'static> From<Horizon<M>> for Node<M> {
             let palette = look.env.palette();
             let ink = palette.ring;
             let stops = vec![(0.0, ink.fade(0.92)), (0.34, ink.fade(0.42)), (1.0, ink.fade(0.22))];
-            let line = Node::new(Kind::Gradient(stops)).width(FILL).height(LINE_REST);
+            let line = Node::new(Kind::Gradient(stops, false)).width(FILL).height(LINE_REST);
             let mut words = text(word).size(if size > 48.0 { 22.0 } else { 18.0 }).medium().ink(Ink::Text2);
             if !detail.is_empty() {
                 words = words.span("  ", None, None).span(detail, Some(crate::Face::Text), Some(Ink::Text3));
             }
             let words: Node<M> = words.lines(1).into();
+            if look.env.style.has_surfaces() {
+                // Nothing stands on a line here: a surface of its own carries the same things.
+                let words = row([Node::from(ring(state).size(size.min(56.0))), words]).gap(16.0).width(FILL);
+                let all = row([words, row(right).gap(12.0)]).gap(20.0).width(FILL).min_height(72.0);
+                return all.pad_xy(18.0, 12.0).back(Ink::Sheet).radius(RADIUS);
+            }
             let left = row([
                 Node::from(ring(state).size(size).stroke(weight(size))),
                 words.pad_each(0.0, 0.0, 0.0, (size - 32.0).max(0.0) * 0.12 + 5.0),

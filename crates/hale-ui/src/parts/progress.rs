@@ -1,6 +1,7 @@
 use crate::{
     env::Id,
     lang::{Words, bytes, percent, rate, remaining},
+    look::Style,
     make::{column, row, space, stack},
     node::{Align, FILL, Length, Node},
     parts::text,
@@ -52,16 +53,20 @@ impl<M: Clone + 'static> From<Progress> for Node<M> {
     fn from(p: Progress) -> Self {
         crate::part(move |look| {
             let at = look.env.ease(Id::new("progress"), p.part, p.part, MOTION_SLOW);
-            let line = stack([
-                space().width(FILL).height(LINE_REST).back(Ink::Border).at(Align::Start, Align::End),
-                row([
-                    space().width(Length::Fill(at.max(0.0001))).height(LINE_FOCUS).back(Ink::Accent),
-                    space().width(Length::Fill((1.0 - at).max(0.0001))),
+            let line = if look.env.style.has_surfaces() {
+                track(look.env, at)
+            } else {
+                stack([
+                    space().width(FILL).height(LINE_REST).back(Ink::Border).at(Align::Start, Align::End),
+                    row([
+                        space().width(Length::Fill(at.max(0.0001))).height(LINE_FOCUS).back(Ink::Accent),
+                        space().width(Length::Fill((1.0 - at).max(0.0001))),
+                    ])
+                    .width(FILL)
+                    .at(Align::Start, Align::End),
                 ])
                 .width(FILL)
-                .at(Align::Start, Align::End),
-            ])
-            .width(FILL);
+            };
             let figures = |w: Words| Node::from(text(w).size(15.0).figures().ink(Ink::Text2));
             let mut under = Vec::new();
             if p.done > 0 || p.total > 0 {
@@ -91,4 +96,16 @@ impl<M: Clone + 'static> From<Progress> for Node<M> {
         })
         .width(FILL)
     }
+}
+
+/// A round bar in a quiet one.
+fn track<M>(env: &crate::Env, at: f32) -> Node<M> {
+    let high = match env.style {
+        Style::Tan => 10.0,
+        Style::Ada => 8.0,
+        _ => 6.0,
+    };
+    let full = space().width(Length::Fill(at.max(0.0001))).height(high).back(Ink::Accent).radius(high / 2.0);
+    let rest = space().width(Length::Fill((1.0 - at).max(0.0001)));
+    row([full, rest]).width(FILL).height(high).back(env.tint()).radius(high / 2.0)
 }

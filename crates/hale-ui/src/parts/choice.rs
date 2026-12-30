@@ -1,6 +1,7 @@
 use crate::{
     env::Id,
     lang::Words,
+    look::{Corner, Style},
     make::{column, row, space, stack},
     node::{Align, FILL, Kind, ListSpec, Node},
     parts::{REACH, ROUNDED, press::icon, text},
@@ -153,6 +154,7 @@ fn line<M: Clone + 'static>(
         words.push(text(&item.detail).size(14.0).lines(1).ink(if item.off { Ink::Text3 } else { Ink::Text2 }).into());
     }
     let mut parts: Vec<Node<M>> = Vec::new();
+    let surfaces = look.env.style.has_surfaces();
     if several {
         let mut box_ = space().width(20.0).height(20.0).radius(RADIUS);
         if chosen {
@@ -177,6 +179,9 @@ fn line<M: Clone + 'static>(
     } else {
         Ink::Raw(crate::Color::CLEAR)
     };
+    if surfaces {
+        return ground(look, parts, chosen && !several, flush);
+    }
     if flush {
         let back = if chosen && !several { Ink::Selection } else { back };
         let mut layers = vec![
@@ -197,4 +202,27 @@ fn line<M: Clone + 'static>(
         layers.push(space().width(LINE_FOCUS).height(FILL).back(Ink::Accent));
     }
     stack(layers).fill().back(back)
+}
+
+/// A row with a ground of its own instead of a line below it, in the shape of the style.
+fn ground<M: Clone + 'static>(look: &crate::Look<'_>, mut parts: Vec<Node<M>>, chosen: bool, flush: bool) -> Node<M> {
+    let env = look.env;
+    let back = match (chosen, look.hovered) {
+        (true, _) => env.tint(),
+        (_, true) => env.faint(),
+        _ => Ink::Raw(crate::Color::CLEAR),
+    };
+    if chosen && env.style != Style::Pano {
+        parts.push(icon(Icon::Check, 20.0, 2.0, Ink::Accent));
+    }
+    let edge = if look.focused { Ink::Accent } else { Ink::Raw(crate::Color::CLEAR) };
+    let radius = env.corner(Corner::Row);
+    let mut layers = vec![
+        stack([space().fill().back(back).edge(edge, [2.0; 4]).radius(radius)]).fill().pad_xy(0.0, 1.0),
+        row(parts).gap(14.0).fill().pad_xy(if flush { REACH } else { 16.0 }, 0.0),
+    ];
+    if chosen && env.style == Style::Pano {
+        layers.push(space().width(3.0).height(18.0).radius(1.5).back(Ink::Accent).at(Align::Start, Align::Center));
+    }
+    stack(layers).fill()
 }

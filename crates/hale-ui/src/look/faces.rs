@@ -1,7 +1,7 @@
 //! Finds the files of a font family, through `fc-list` of fontconfig: it knows every place where fonts can
 //! be, those of the person included, and answers from its cache.
 
-use crate::text::{Faces, FontFile};
+use crate::text::{Faces, FontFile, Stand, embedded};
 use std::process::{Command, Stdio};
 
 /// Family and weight of every [`Face`](crate::text::Face), in their order.
@@ -30,11 +30,18 @@ struct Found {
     weight: Option<f32>,
 }
 
+/// The faces of the families that are part of the program, and those families that are not.
+pub(crate) fn own(families: &[Option<String>; 3]) -> (Faces, [Option<String>; 3]) {
+    let faces = WANTED.map(|(family, weight)| embedded(families[family].as_deref()?, weight));
+    let missing = families.each_ref().map(|f| f.clone().filter(|name| embedded(name, 400.0).is_none()));
+    (faces, missing)
+}
+
 /// The files for the families of a design, as far as they are installed. Waits for another program: not for
 /// the thread that draws.
 pub(crate) fn find(families: &[Option<String>; 3]) -> Faces {
     let lists = families.each_ref().map(|f| f.as_deref().map(ask).unwrap_or_default());
-    WANTED.map(|(family, weight)| pick(&lists[family], weight))
+    WANTED.map(|(family, weight)| pick(&lists[family], weight).map(Stand::File))
 }
 
 fn ask(family: &str) -> Vec<Found> {
@@ -116,6 +123,14 @@ mod tests {
         let best = pick(&understand(whole), 500.0).unwrap();
         assert_eq!((best.path.to_str(), best.index, best.weight), (Some("/f/V.ttf"), 0, Some(500.0)));
         assert!(pick(&[], 400.0).is_none());
+    }
+
+    #[test]
+    fn families_of_the_program_need_no_file() {
+        let (faces, missing) = own(&[Some("figtree".into()), Some("Lora".into()), None]);
+        assert_eq!(faces.each_ref().map(Option::is_some), [false, false, false, true, true, false, false]);
+        assert_eq!(missing, [None, Some("Lora".into()), None]);
+        assert_eq!(own(&Default::default()), Default::default());
     }
 
     #[test]

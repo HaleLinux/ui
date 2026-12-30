@@ -2,8 +2,9 @@
 
 use crate::{
     lang::{Lang, Tongue, Words},
-    look::Design,
-    tokens::{Mood, Palette, RING_TURN_SECONDS},
+    look::{Corner, Design, Style},
+    parts::ROUNDED,
+    tokens::{Color, Ink, Mood, Palette, RADIUS, RING_TURN_SECONDS},
 };
 use std::{
     borrow::Cow,
@@ -70,6 +71,9 @@ pub struct Env {
     pub lang: Lang,
     /// Night, day or approval.
     pub mood: Mood,
+    /// The desktop the page stands on: that of the person in a window of their session, [`Style::Line`] on
+    /// every other screen unless the program [`wears`](crate::Cx::wear) another one.
+    pub style: Style,
     /// The person asked for less motion: nothing travels, changes are immediate.
     pub still: bool,
     /// Milliseconds since the screen was opened.
@@ -84,6 +88,8 @@ pub struct Env {
     pub(crate) tongue: Option<Arc<Tongue>>,
     /// The design of the person, in a window of their session and nowhere else.
     design: Option<Box<Design>>,
+    /// The program has chosen the design itself, so that of the person does not count.
+    pub(crate) worn: bool,
     /// What the program said about motion; the design may want less.
     wants_still: bool,
     pub(crate) focus: Option<Id>,
@@ -103,6 +109,7 @@ impl Env {
             scale: 1.0,
             lang,
             mood,
+            style: Style::Line,
             still,
             now: 0.0,
             caps: false,
@@ -110,6 +117,7 @@ impl Env {
             keyboard: true,
             tongue: None,
             design: None,
+            worn: false,
             wants_still: still,
             focus: None,
             hover: None,
@@ -143,6 +151,7 @@ impl Env {
     pub(crate) fn set_still(&mut self, still: bool) {
         self.wants_still = still;
         self.still = still || self.design().is_some_and(Design::still);
+        self.style = self.design().map_or(Style::Line, |d| d.style);
     }
 
     pub(crate) fn set_mood(&mut self, mood: Mood) {
@@ -153,6 +162,32 @@ impl Env {
     /// The radius of the corners of something whose shorter side is `side`.
     pub(crate) fn round(&self, radius: f32, side: f32) -> f32 {
         self.design().map_or(radius, |d| d.round(radius, side))
+    }
+
+    /// The radius that the design gives to something: for a page that draws a surface of its own.
+    pub fn corner(&self, corner: Corner) -> f32 {
+        let own = self.design().map_or_else(|| Design::default().corner(corner), |d| d.corner(corner));
+        // The two radii of the tokens would be taken for theirs and changed once more.
+        if own == RADIUS || own == ROUNDED { own + 0.01 } else { own }
+    }
+
+    /// The quiet ground of a button, a card or a chosen row: a touch of the ink over whatever is behind it.
+    pub fn tint(&self) -> Ink {
+        let p = self.palette();
+        // On the light paper of Tan plain ink looks grey and cold.
+        let ink = if self.style == Style::Tan { p.text.mix(p.accent, 0.45) } else { p.text };
+        Ink::Raw(ink.fade(if self.mood == Mood::Day { 0.08 } else { 0.09 }))
+    }
+
+    /// The same, but weaker: for a card that such buttons lie on, and for what cannot be pressed.
+    pub fn faint(&self) -> Ink {
+        let Ink::Raw(tint) = self.tint() else { return Ink::Hairline };
+        Ink::Raw(tint.fade(0.62))
+    }
+
+    /// The colours of the sky behind the desktop, from top to bottom.
+    pub fn sky(&self) -> [Color; 3] {
+        self.design().map_or([self.palette().sky; 3], |d| d.sky(self.mood))
     }
 
     /// The words as they are shown: in a third language when one is set and English is on screen.

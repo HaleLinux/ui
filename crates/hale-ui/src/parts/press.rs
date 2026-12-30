@@ -1,6 +1,7 @@
 use crate::{
     env::Id,
     lang::Words,
+    look::Corner,
     make::{column, row, space, stack},
     node::{Align, FILL, Kind, Node},
     parts::{ROUNDED, text},
@@ -104,7 +105,48 @@ impl<M: 'static> From<Link<M>> for Node<M> {
 /// How high buttons are in a window.
 const HIGH: f32 = 40.0;
 
+/// A quiet button on a ground of its own, in the shape of the style.
+fn quiet<M>(look: &crate::Look<'_>, words: Words, small: bool, sign: Option<Icon>, off: bool) -> Node<M> {
+    let (env, shape) = (look.env, look.env.style.shape());
+    let ink = if off { Ink::Text3 } else { Ink::Text };
+    let (high, side, size) = if small { (shape.low, 13.0, 14.0) } else { (shape.high, 18.0, 15.0) };
+    let mut parts = Vec::new();
+    parts.extend(sign.map(|i| icon(i, size + 4.0, 1.7, ink)));
+    parts.push(text(words).size(size).strong().lines(1).ink(ink).into());
+    let back = match (off, look.pressed, look.hovered) {
+        (true, ..) => env.faint(),
+        (_, true, _) => Ink::Selection,
+        (_, _, true) => Ink::Raw(env.palette().text.fade(0.16)),
+        _ => env.tint(),
+    };
+    let edge = if look.focused { Ink::Accent } else { Ink::Raw(crate::Color::CLEAR) };
+    let radius = env.corner(Corner::Button).min(high / 2.0);
+    row(parts).gap(8.0).height(high).pad_xy(side, 0.0).back(back).edge(edge, [2.0; 4]).radius(radius)
+}
+
+/// The main action in the shape of the style. On a screen without windows it is larger.
+fn filled<M>(look: &crate::Look<'_>, words: Words, sign: Option<Icon>, whole: bool, off: bool) -> Node<M> {
+    let (env, shape, palette) = (look.env, look.env.style.shape(), look.env.palette());
+    let (high, side, size) = if whole { (shape.high, 20.0, 15.0) } else { (env.pick(48.0, 54.0), 28.0, 18.0) };
+    let (back, ink) = match (off, look.pressed, look.hovered) {
+        (true, ..) => (env.faint(), Ink::Text3),
+        (_, true, _) => (Ink::Raw(palette.action.mix(palette.text, 0.22)), Ink::OnAction),
+        (.., true) => (Ink::Raw(palette.action.mix(palette.text, 0.10)), Ink::OnAction),
+        _ => (Ink::Action, Ink::OnAction),
+    };
+    let mut parts: Vec<Node<M>> = vec![text(words).size(size).strong().lines(1).ink(ink).into()];
+    parts.extend(sign.map(|i| icon(i, size + 3.0, 2.0, ink)));
+    let radius = env.corner(Corner::Button).min(high / 2.0);
+    let block = row(parts).gap(8.0).height(high).pad_xy(side, 0.0).back(back).radius(radius);
+    let inner = if look.focused { ink } else { Ink::Raw(crate::Color::CLEAR) };
+    let line = space().fill().edge(inner, [2.0; 4]).radius((radius - 3.0).max(1.0));
+    stack([block, stack([line]).fill().pad(3.0)])
+}
+
 fn frame<M>(look: &crate::Look<'_>, words: Words, size: f32, sign: Option<Icon>, off: bool) -> Node<M> {
+    if look.env.style.has_surfaces() {
+        return quiet(look, words, size < 16.0, sign, off);
+    }
     let ink = if off { Ink::Text3 } else { Ink::Text };
     let mut parts = Vec::new();
     if let Some(i) = sign {
@@ -181,6 +223,9 @@ impl<M: 'static> From<Action<M>> for Node<M> {
         let Action { id, words, on, hold, icon: sign, whole } = a;
         let off = on.is_none();
         let body = move |look: &crate::Look<'_>| {
+            if look.env.style.has_surfaces() {
+                return filled(look, words, sign, whole, off);
+            }
             let palette = look.env.palette();
             let (back, ink) = if off {
                 (Ink::Raised, Ink::Text3)

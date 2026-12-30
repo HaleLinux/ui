@@ -139,25 +139,22 @@ impl Strip<'_> {
         }
     }
 
-    /// A line whose colour changes from left to right.
-    pub fn gradient(&mut self, clip: Px, area: Px, stops: &[(f32, Color)]) {
+    /// A box whose colour changes from left to right, or from top to bottom.
+    pub fn gradient(&mut self, clip: Px, area: Px, stops: &[(f32, Color)], down: bool) {
         let a = area.intersect(&clip).intersect(&self.area);
         if a.is_empty() || stops.is_empty() {
             return;
         }
+        if down {
+            for y in a.y0..a.y1 {
+                let color = between(stops, ((y - area.y0) as f32 + 0.5) / area.h().max(1) as f32);
+                self.fill(clip, Px::new(a.x0, y, a.x1, y + 1), color);
+            }
+            return;
+        }
         let width = area.w().max(1) as f32;
         for x in a.x0..a.x1 {
-            let at = ((x - area.x0) as f32 + 0.5) / width;
-            let next = stops.iter().position(|s| s.0 >= at).unwrap_or(stops.len());
-            let color = if next == 0 {
-                stops[0].1
-            } else if next == stops.len() {
-                stops[next - 1].1
-            } else {
-                let (p, q) = (stops[next - 1], stops[next]);
-                p.1.mix(q.1, (at - p.0) / (q.0 - p.0).max(1e-6))
-            };
-            let src = premultiplied(color);
+            let src = premultiplied(between(stops, ((x - area.x0) as f32 + 0.5) / width));
             for y in a.y0..a.y1 {
                 let p = &mut self.row(y, x, x + 1)[0];
                 *p = over(*p, src);
@@ -238,6 +235,19 @@ impl Strip<'_> {
                 *p = over(*p, scale(*s, amount));
             }
         }
+    }
+}
+
+/// The colour of a gradient at a place from 0 to 1.
+fn between(stops: &[(f32, Color)], at: f32) -> Color {
+    let next = stops.iter().position(|s| s.0 >= at).unwrap_or(stops.len());
+    if next == 0 {
+        stops[0].1
+    } else if next == stops.len() {
+        stops[next - 1].1
+    } else {
+        let (p, q) = (stops[next - 1], stops[next]);
+        p.1.mix(q.1, (at - p.0) / (q.0 - p.0).max(1e-6))
     }
 }
 

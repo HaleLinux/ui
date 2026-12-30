@@ -1,7 +1,8 @@
 //! The seven faces every Hale screen uses are part of the program, so a screen looks the same in a
 //! picture made by a test, in the initramfs and on the desktop. Letters they do not hold (Arabic,
 //! Cyrillic, Chinese …) come from the fonts of the system, opened only when such a letter shows up.
-//! A window on the desktop can use the fonts of the person's design in place of the seven.
+//! A window on the desktop can use the fonts of the person's design in place of the seven. Those of Hale's own
+//! desktops are part of the program too.
 
 use std::{
     fs::File,
@@ -42,6 +43,20 @@ const EMBEDDED: [&[u8]; 7] = [
     include_bytes!("../../fonts/JetBrainsMono-Bold.otf"),
 ];
 
+/// Families that are part of the program: their names, and Regular, Medium and SemiBold.
+const OWN: [(&str, [&[u8]; 3]); 3] = [
+    ("Inter", [EMBEDDED[0], EMBEDDED[1], EMBEDDED[2]]),
+    ("Schibsted Grotesk", [include_bytes!("../../fonts/SchibstedGrotesk-Regular.ttf"), EMBEDDED[4], EMBEDDED[3]]),
+    (
+        "Figtree",
+        [
+            include_bytes!("../../fonts/Figtree-Regular.ttf"),
+            include_bytes!("../../fonts/Figtree-Medium.ttf"),
+            include_bytes!("../../fonts/Figtree-SemiBold.ttf"),
+        ],
+    ),
+];
+
 /// Where other letters are looked for, best first. A name may be a file or a folder.
 const SYSTEM: [&str; 7] = [
     "/usr/share/fonts/rsms-inter-fonts/Inter-Regular.ttf",
@@ -62,8 +77,22 @@ pub(crate) struct FontFile {
     pub weight: Option<f32>,
 }
 
+/// What is used in place of a face.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Stand {
+    File(FontFile),
+    /// One that is part of the program.
+    Own(&'static [u8]),
+}
+
 /// What stands in for the seven faces, in their order.
-pub(crate) type Faces = [Option<FontFile>; 7];
+pub(crate) type Faces = [Option<Stand>; 7];
+
+/// The cut of a family that is part of the program, for a weight up to 600.
+pub(crate) fn embedded(family: &str, weight: f32) -> Option<Stand> {
+    let (_, cuts) = OWN.iter().find(|f| f.0.eq_ignore_ascii_case(family))?;
+    Some(Stand::Own(cuts[((weight - 400.0) / 100.0).round().clamp(0.0, 2.0) as usize]))
+}
 
 /// Larger fonts are none for letters on a screen.
 const LARGEST: u64 = 32 << 20;
@@ -93,6 +122,11 @@ struct Font {
 }
 
 impl Font {
+    fn of(bytes: &'static [u8]) -> Self {
+        let f = FontRef::from_index(bytes, 0).expect("the embedded fonts are valid");
+        Self { data: Data::Static(bytes), offset: f.offset, key: f.key, cut: Vec::new() }
+    }
+
     /// Opens a file of the person. It is read as a whole: they may replace it at any moment.
     fn open(file: &FontFile) -> Option<Self> {
         let mut bytes = Vec::new();
@@ -119,21 +153,20 @@ pub(crate) struct Fonts {
 
 impl Fonts {
     pub fn new() -> Self {
-        let open = EMBEDDED
-            .iter()
-            .map(|b| {
-                let f = FontRef::from_index(b, 0).expect("the embedded fonts are valid");
-                Font { data: Data::Static(b), offset: f.offset, key: f.key, cut: Vec::new() }
-            })
-            .collect();
+        let open = EMBEDDED.iter().map(|b| Font::of(b)).collect();
         Self { open, first: std::array::from_fn(|i| i as u16), system: None, missing: Vec::new() }
     }
 
     /// With fonts of the person in place of ours, as far as they can be used.
     pub fn with(faces: &Faces) -> Self {
         let mut fonts = Self::new();
-        for (i, file) in faces.iter().enumerate() {
-            if let Some(font) = file.as_ref().and_then(Font::open) {
+        for (i, stand) in faces.iter().enumerate() {
+            let font = match stand {
+                Some(Stand::File(file)) => Font::open(file),
+                Some(Stand::Own(bytes)) => Some(Font::of(bytes)),
+                None => None,
+            };
+            if let Some(font) = font {
                 fonts.first[i] = fonts.open.len() as u16;
                 fonts.open.push(font);
             }
@@ -255,8 +288,9 @@ mod tests {
 
     #[test]
     fn every_face_holds_turkish_and_the_signs_we_use() {
-        let fonts = Fonts::new();
-        for face in 0..EMBEDDED.len() as u16 {
+        let mut fonts = Fonts::new();
+        fonts.open.extend(OWN.iter().flat_map(|f| f.1).map(Font::of));
+        for face in 0..fonts.open.len() as u16 {
             for c in "abcçdefgğhıijklmnoöprsştuüvyzABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZâîûÂÎÛqwxQWX0123456789\
                       .,:;!?…'’‘\"“”()[]{}<>/\\|@#%&*+-–—_=~^°€$£ "
                 .chars()
@@ -269,7 +303,7 @@ mod tests {
     #[test]
     fn fonts_of_the_person_come_first_and_ours_help_out() {
         let ours = |name: &str| concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/").to_owned() + name;
-        let file = |path: String| Some(FontFile { path: path.into(), index: 0, weight: None });
+        let file = |path: String| Some(Stand::File(FontFile { path: path.into(), index: 0, weight: None }));
         let mut faces: Faces = Default::default();
         faces[Face::Text as usize] = file(ours("JetBrainsMono-Regular.otf"));
         faces[Face::Strong as usize] = file("/nowhere/Font.ttf".into());

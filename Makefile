@@ -4,11 +4,12 @@ LIBEXEC = $(DESTDIR)$(PREFIX)/libexec/hale
 UNITS = $(DESTDIR)$(PREFIX)/lib/systemd/system
 CARGO ?= cargo
 BRAND ?= ../brand
+DESIGN ?= ../design
 export CARGO_TARGET_DIR = $(CURDIR)/build/cargo
 
 PROGRAMS = hale-approve hale-approve-screen hale-auth hale-greeter hale-ui-demo
 
-.PHONY: build check vm vm-monitors vm-approve vm-core vm-kwin vm-login vm-whole desktop install tokens pictures clean
+.PHONY: build check vm vm-monitors vm-approve vm-core vm-kwin vm-login vm-whole desktop install tokens looks pictures clean
 
 build:
 	$(CARGO) build --release --locked $(addprefix --bin ,$(PROGRAMS))
@@ -19,6 +20,9 @@ check:
 	@# Only when the brand lies beside this repository. With old colours a screen no longer fits the rest of Hale.
 	@if [ -f $(BRAND)/tokens.json ] && ! cmp -s $(BRAND)/tokens.json crates/hale-ui/tokens.json; then \
 		echo "crates/hale-ui/tokens.json is not the file in $(BRAND) any more: run 'make tokens'"; exit 1; fi
+	@# The same for the desktops of Hale, whose colours and measures come from the program that puts them in place.
+	@for l in tan ada pano; do if [ -d $(DESIGN)/looks ] && ! cmp -s $(DESIGN)/looks/$$l.json crates/hale-ui/looks/$$l.json; then \
+		echo "crates/hale-ui/looks/$$l.json is not the file in $(DESIGN)/looks any more: run 'make looks'"; exit 1; fi; done
 	$(CARGO) fmt --all --check
 	$(CARGO) clippy --locked --workspace --all-targets --all-features -- -D warnings
 	$(CARGO) test --locked --workspace --all-features
@@ -95,6 +99,10 @@ install:
 # Takes over the brand's tokens.
 tokens:
 	cp $(BRAND)/tokens.json crates/hale-ui/tokens.json
+
+# Takes over the finished values of the desktops of Hale.
+looks:
+	cp $(DESIGN)/looks/tan.json $(DESIGN)/looks/ada.json $(DESIGN)/looks/pano.json crates/hale-ui/looks/
 
 # Writes the pictures the tests draw to tests/out, for looking at them.
 pictures:

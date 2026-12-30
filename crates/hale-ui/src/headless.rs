@@ -10,7 +10,7 @@ use crate::{
     geom::Px,
     input::{Code, Event, Key, Mods, Press},
     look::Design,
-    text::FontFile,
+    text::{FontFile, Stand},
 };
 use std::{
     fs::File,
@@ -87,14 +87,14 @@ impl<A: App> Stage<A> {
     }
 
     /// Shows the window in the design of a person: `look` is the text of a `look.json`, `smallest` the
-    /// size that the window cannot fall below. A text that is none means Hale's own design. Fonts are not
-    /// taken over, so that a picture looks the same on every computer.
+    /// size that the window cannot fall below. A text that is none means Hale's own design. Only fonts that
+    /// are part of hale-ui are taken over, so that a picture looks the same on every computer.
     pub fn follow(&mut self, look: &str, smallest: (u32, u32)) {
         let design = Design::read(look);
         let room = (self.width as f32 / self.scale, self.height as f32 / self.scale);
         let zoom = design.as_ref().map_or(1.0, |d| d.zoom(room, (smallest.0 as f32, smallest.1 as f32)));
         self.engine.resize(0, self.width, self.height, self.scale * zoom);
-        self.engine.follow(design);
+        self.engine.wear(design.unwrap_or_default());
         self.settle();
     }
 
@@ -104,7 +104,7 @@ impl<A: App> Stage<A> {
         let file = |bold: bool| {
             let name = if bold { "JetBrainsMono-Bold.otf" } else { "JetBrainsMono-Regular.otf" };
             let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("fonts").join(name);
-            Some(FontFile { path, index: 0, weight: None })
+            Some(Stand::File(FontFile { path, index: 0, weight: None }))
         };
         self.engine.set_faces(&[false, false, true, true, false, false, true].map(file));
         self.settle();

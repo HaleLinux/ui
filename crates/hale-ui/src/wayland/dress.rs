@@ -5,7 +5,7 @@ use super::Surface;
 use crate::{
     app::App,
     engine::Engine,
-    look::{Design, Watch, find},
+    look::{Design, Watch, find, own},
     mail::Sender,
     text::Faces,
 };
@@ -41,7 +41,7 @@ impl Dress {
             return;
         }
         self.wear(engine);
-        if self.families != Families::default() {
+        if own(&self.families).1 != Families::default() {
             let limit = Timespec { tv_sec: 0, tv_nsec: PATIENCE };
             let _ = poll(&mut [PollFd::from_borrowed_fd(self.found.bell(), PollFlags::IN)], Some(&limit));
             self.take_fonts(engine);
@@ -67,6 +67,10 @@ impl Dress {
     }
 
     fn wear<A: App>(&mut self, engine: &mut Engine<A>) {
+        if engine.env.worn {
+            // The program has chosen one of Hale's designs itself.
+            return;
+        }
         self.design = self.watch.as_ref().and_then(Watch::design);
         engine.follow(self.design.clone());
         let families = self.design.as_ref().map(|d| d.families.clone()).unwrap_or_default();
@@ -74,13 +78,16 @@ impl Dress {
             return;
         }
         self.families = families.clone();
-        if families == Families::default() {
-            engine.set_faces(&Faces::default());
+        let (mut faces, missing) = own(&families);
+        engine.set_faces(&faces);
+        if missing == Families::default() {
             return;
         }
         let found = self.found.clone();
         thread::spawn(move || {
-            let faces = find(&families);
+            for (face, file) in faces.iter_mut().zip(find(&missing)) {
+                *face = file.or(face.take());
+            }
             found.send((families, faces));
         });
     }

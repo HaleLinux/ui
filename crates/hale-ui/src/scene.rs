@@ -25,6 +25,7 @@ pub(crate) enum Shape {
     },
     Gradient {
         stops: Vec<(f32, Color)>,
+        down: bool,
     },
     Shadow {
         blur: f32,
@@ -73,7 +74,10 @@ impl Item {
         match &self.shape {
             Shape::Fill { color, radius, corners } => (color, radius.to_bits(), corners).hash(&mut h),
             Shape::Frame { color, radius, corners, edge } => (color, radius.to_bits(), corners, edge).hash(&mut h),
-            Shape::Gradient { stops } => stops.iter().for_each(|s| (s.0.to_bits(), s.1).hash(&mut h)),
+            Shape::Gradient { stops, down } => {
+                down.hash(&mut h);
+                stops.iter().for_each(|s| (s.0.to_bits(), s.1).hash(&mut h));
+            }
             Shape::Shadow { blur, color } => (blur.to_bits(), color).hash(&mut h),
             Shape::Text { text, x, y, fade } => (text.id, x.to_bits(), y, fade.to_bits()).hash(&mut h),
             Shape::Icon { mask, color } => (Rc::as_ptr(mask) as usize, color).hash(&mut h),
@@ -266,7 +270,7 @@ fn draw(item: &Item, strip: &mut Strip, studio: &mut Studio, palette: &Palette) 
     match &item.shape {
         Shape::Fill { color, radius, corners } => strip.rounded(clip, area, *radius, *corners, *color),
         Shape::Frame { color, radius, corners, edge } => strip.frame(clip, area, *radius, *corners, *edge, *color),
-        Shape::Gradient { stops } => strip.gradient(clip, area, stops),
+        Shape::Gradient { stops, down } => strip.gradient(clip, area, stops, *down),
         Shape::Shadow { blur, color } => {
             let blur_px = blur.ceil() as i32;
             strip.shadow(clip, area.grow(-blur_px), *blur, *color);

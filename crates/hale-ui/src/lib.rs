@@ -76,7 +76,7 @@ mod geom;
 mod input;
 pub mod lang;
 mod layout;
-// Without a window there is no design to follow.
+// Without a window there is no design of a person to follow.
 #[cfg_attr(not(feature = "wayland"), allow(dead_code))]
 mod look;
 mod mail;
@@ -110,8 +110,9 @@ pub use env::{Env, Id};
 pub use geom::{Damage, Px, Rect};
 pub use input::{Code, Event, Key, Mods, Press};
 pub use lang::{Lang, Tongue, Words, same, t};
+pub use look::{Corner, Design, Style};
 pub use mail::Sender;
-pub use make::{Place, column, fade, part, picture, pressable, row, scroll, space, spring, stack};
+pub use make::{Place, column, fade, fade_down, part, picture, pressable, row, scroll, space, spring, stack};
 pub use node::{Align, FILL, Justify, Length, Look, Node};
 pub use parts::*;
 pub use picture::Picture;
@@ -129,8 +130,9 @@ pub mod prelude {
     pub use crate::headless::Stage;
     pub use crate::{
         Align, App, Code, Cx, Env, FILL, Face, Icon, Ink, Justify, Key, Lang, Length, Mods, Mood, Node, Options, Place,
-        Press, RingState, Secret, Sender, Tone, Words, action, caps_lock, choice, choices, col, column, disk_bar,
-        field, heading, horizon, item, key_cap, link, note, page, part, password, picture, progress, ring, row, rule,
-        same, scroll, segment, sheet, space, spring, stack, state_word, step, steps, t, text, toggle,
+        Press, RingState, Secret, Sender, Style, Tone, Words, action, board, caps_lock, card, choice, choices, col,
+        column, disk_bar, entry, field, group, heading, horizon, item, key_cap, link, note, page, part, password,
+        picture, progress, question, rail, ring, row, rule, same, scroll, segment, segmented, sheet, sign, space,
+        spring, stack, state_word, step, steps, t, text, toggle,
     };
 }
