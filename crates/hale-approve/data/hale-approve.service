@@ -1,6 +1,6 @@
 [Unit]
 Description=Approval screen
-Documentation=https://github.com/Hale-Linux/ui
+Documentation=https://github.com/HaleLinux/ui
 After=haled-approve.socket systemd-logind.service
 ConditionPathExists=/dev/tty0
 StartLimitIntervalSec=0

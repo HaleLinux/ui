@@ -103,7 +103,7 @@ that short-lived process sees the password and hands it to polkit's own helper, 
 ## Using the toolkit
 
     [dependencies]
-    hale-ui = { git = "https://github.com/Hale-Linux/ui" }
+    hale-ui = { git = "https://github.com/HaleLinux/ui" }
 
 `cargo doc -p hale-ui --open` has the guide and an example. In short: a program is a type with a
 `view` that returns a page and an `update` that changes its state.

@@ -6,7 +6,7 @@ members = ["crates/hale-ui", "crates/hale-approve", "crates/hale-ui-demo", "crat
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.90"
-repository = "https://github.com/Hale-Linux/ui"
+repository = "https://github.com/HaleLinux/ui"
 publish = false
 
 [workspace.dependencies]
