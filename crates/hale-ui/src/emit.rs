@@ -10,7 +10,7 @@ use crate::{
     scene::{Item, Shape, Studio},
     text::{Mask, Shaped},
     tokens::{Ink, LINE_REST},
-    ui::{ListState, Ui},
+    ui::{Caret, ListState, Ui},
 };
 use std::rc::Rc;
 
@@ -246,7 +246,12 @@ impl<'a, M: Clone + 'static> Emitter<'a, M> {
         let value = &spec.value;
         let scale = self.env.scale;
         let focused = self.env.focus == Some(id);
-        let caret = self.ui.carets.get(&id).copied().unwrap_or_default();
+        // Until somebody moves it, it stands where writing goes on: at the end.
+        let end = match value {
+            Value::Plain(v) => v.len(),
+            Value::Hidden(v, _) => v.reveal().len(),
+        };
+        let caret = self.ui.carets.get(&id).copied().unwrap_or(Caret { at: end, mark: end });
         let x_of = |byte: usize| if hint { 0.0 } else { text.x_of(shown(value, byte)) };
         let (at, room) = (x_of(caret.at), area.w * scale - 3.0 * scale);
         let mut slide = self.ui.slides.get(&id).copied().unwrap_or(0.0);
