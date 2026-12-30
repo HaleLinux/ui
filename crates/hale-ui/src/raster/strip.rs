@@ -89,7 +89,8 @@ impl Strip<'_> {
         let visible = area.intersect(&clip).intersect(&self.area);
         for y in (visible.y0..visible.y1).filter(|y| *y < area.y0 + top || *y >= area.y1 - bottom) {
             self.fill(clip, Px::new(area.x0 + deep, y, area.x1 - deep, y + 1), color);
-            for x in (area.x0..area.x0 + deep).chain(area.x1 - deep..area.x1) {
+            // In a circle of odd width the corners of both sides share a column.
+            for x in (area.x0..area.x0 + deep).chain((area.x1 - deep).max(area.x0 + deep)..area.x1) {
                 if x >= visible.x0 && x < visible.x1 {
                     self.cover(x, y, src, corner(x, y, area, (r, r), (r, r)));
                 }
@@ -311,6 +312,19 @@ mod tests {
         let expected = 4.0 * (25.0 - std::f32::consts::PI * 25.0 / 4.0);
         assert!((lost - expected).abs() < 0.8, "{lost} instead of {expected}");
         assert_eq!(p[5 * 40 + 20], 0xFFFF_FFFF);
+    }
+
+    #[test]
+    fn a_translucent_circle_has_no_seam() {
+        for size in [20, 21] {
+            let area = Px::new(5, 5, 5 + size, 5 + size);
+            let p = draw(|s| s.rounded(ALL, area, size as f32 / 2.0, Corners::ALL, Color::rgba(255, 255, 255, 60)));
+            for y in 8..=20 {
+                for x in 13..=17 {
+                    assert_eq!(p[y * 40 + x], p[15 * 40 + 12], "{size} wide, at {x}, {y}");
+                }
+            }
+        }
     }
 
     #[test]
